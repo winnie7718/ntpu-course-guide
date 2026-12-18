@@ -409,8 +409,8 @@ a:hover {
 
 .filter-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1.15rem;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.05rem;
 }
 
 .filter-control-item {
@@ -554,6 +554,30 @@ a:hover {
   background-color: #ede9fe;
   color: #6d28d9;
   border: 1px solid #ddd6fe;
+}
+
+.tag-badge.mixed {
+  background-color: #eef2ff;
+  color: #4338ca;
+  border: 1px solid #c7d2fe;
+}
+
+.tag-badge.unknown {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.tag-badge.term {
+  background-color: #f8fafc;
+  color: var(--primary-800);
+  border: 1px solid var(--border-light);
+}
+
+.tag-badge.pending-check {
+  background-color: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fed7aa;
 }
 
 .credits-pill {
@@ -1246,6 +1270,172 @@ a:hover {
   width: 100%;
   font-size: 0.8rem;
   color: #64748b;
+}
+
+/* ================= 課程詳細資訊新增區塊樣式 ================= */
+.modal-data-note {
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+  font-weight: 500;
+}
+
+.modal-official-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1.5rem;
+}
+
+.btn-official-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-md);
+  background-color: var(--primary-50);
+  color: var(--primary-700);
+  border: 1px solid var(--primary-100);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-official-link:hover {
+  background-color: var(--primary-600);
+  color: var(--text-inverse);
+  text-decoration: none;
+}
+
+.review-disclaimer-banner {
+  background-color: #fefce8;
+  border: 1px solid #fde68a;
+  color: #713f12;
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.9rem;
+  font-size: 0.825rem;
+  line-height: 1.5;
+  margin-bottom: 0.9rem;
+}
+
+.review-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.review-scores-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.review-score-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-light);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.review-score-pill.difficulty {
+  background-color: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+}
+
+.review-score-pill.recommend {
+  background-color: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.review-note-box {
+  background-color: #f8fafc;
+  border-left: 3px solid #94a3b8;
+  padding: 0.55rem 0.8rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.review-source-text {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.faculty-section {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border-light);
+}
+
+.faculty-other-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.faculty-group {
+  background-color: var(--bg-body);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+}
+
+.faculty-group-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--primary-900);
+  margin-bottom: 0.45rem;
+}
+
+.faculty-note-text {
+  font-size: 0.8rem;
+  color: #9a3412;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: var(--radius-sm);
+  padding: 0.4rem 0.65rem;
+  margin-bottom: 0.55rem;
+  line-height: 1.45;
+}
+
+.faculty-offering-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.faculty-offering-item {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  line-height: 1.45;
+}
+
+.faculty-offering-item strong {
+  color: var(--text-primary);
+}
+
+.faculty-offering-meta {
+  color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 /* ================= 響應式佈局 (Responsive Media Queries) ================= */

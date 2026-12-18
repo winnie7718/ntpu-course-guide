@@ -1,198 +1,167 @@
-# 北大選課資訊指南（NTPU Course Guide）- AI 開發指引文件（AGENTS.md）
+# 北大選課資訊指南（NTPU Course Guide）— AGENTS.md
 
-> **重要說明**：本文件為「北大選課資訊指南（NTPU Course Guide）」專案之 AI 開發規範與合作指導準則（AI Coding Rules & Guidelines）。所有參與本專案開發之 AI Agent 或開發者，在執行任何程式碼編寫、架構調整或功能修改前，**必須完整閱讀並嚴格遵守**本文件所列之規範。
-
----
-
-## 1. 專案概述與目的
-
-### 1.1 專案名稱
-- **中文名稱**：北大選課資訊指南
-- **英文名稱**：NTPU Course Guide
-
-### 1.2 專案目的
-本專案旨在為國立臺北大學（NTPU）學生提供一個直覺、快速、易於查詢與瀏覽的課程資訊平台，協助學生更便利地掌握各學系所開設之課程、授課教師、學分數、上課時間及修別類型（必修／選修／通識）。
-
-### 1.3 非官方聲明（Disclaimer）
-- 本網站為學生課堂與自主開發之**非官方課程資訊指南**。
-- 本網站**不具備**學校官方選課系統之加退選、抽籤或登記選課功能。
-- 所有選課作業與最終正式課程資訊，仍應以國立臺北大學教務處及官方選課系統公告為準。
+> **閱讀指引**：本文件為本 repository（`ntpu-course-guide`）的 AI 協作與開發規範，內容皆以**目前實際程式碼與資料現況**為準。任何 AI Agent 或開發者在修改、擴充課程資料、調整 UI 或重構程式前，**請先完整閱讀並遵守本文件**。
 
 ---
 
-## 2. 開發技術架構與環境約束
+## 1. 專案目的與定位
 
-為確保部署簡易度、零伺服器維護成本與長期高可用性，本專案採取嚴格的前端無後端（Serverless / Static）架構：
-
-1. **核心技術堆疊**：
-   - **HTML5**：語意化標籤架構。
-   - **CSS3**：純 CSS 原生樣式（支援 Flexbox、Grid、CSS Variables，不依賴外部肥大框架如 Tailwind/Bootstrap 以維持輕量易讀）。
-   - **原生 JavaScript (Vanilla ES6+)**：模組化資料操作與 DOM 互動，無依賴任何外部前端框架（如 React、Vue）。
-2. **零後端與零外部 API**：
-   - 不使用任何後端伺服器（Node.js、Python 等）。
-   - 不使用關聯式或非關聯式資料庫伺服器。
-   - 不使用任何需要 API Key 或收費的第三方服務。
-3. **靜態部署支援**：
-   - 專案必須能無縫部署於 **GitHub Pages**。
-   - 所有資產引導（CSS、JS、圖片等）**必須嚴格使用相對路徑**（Relative Paths），嚴禁使用絕對根目錄路徑（例如禁止 `/style.css`，應使用 `./style.css`）。
-4. **程式碼品質**：
-   - 程式碼結構清楚，具備良好註解，易於維護與未來擴充。
-
----
-
-## 3. 網站設計風格與視覺規範
-
-本網站以「國立臺北大學校園形象」為視覺核心，兼顧學生平台之現代感與資訊清晰度：
-
-1. **主色調與配色盤**：
-   - **主色（Primary Blue）**：北大深藍與活力藍（象徵專業、學術與校園感，如 `#1E3A8A` / `#2563EB` / `#3B82F6`）。
-   - **底色（Background White / Off-white）**：乾淨純白與極淺灰底色（如 `#FFFFFF` / `#F8FAFC` / `#F1F5F9`）。
-   - **中性灰（Text & Border Gray）**：層次分明的文字與邊框灰（深灰本文 `#1E293B`、次要文字 `#64748B`、分隔線 `#E2E8F0`）。
-   - **標籤功能色**：必修（藍色系）、選修（綠色系或青色系）、通識（橙色或紫色系），提供直覺視覺分類。
-2. **視覺元件風格**：
-   - **現代卡片設計**：採用帶有微柔和陰影（box-shadow）與適度圓角（8px ~ 16px）之課程資訊卡片。
-   - **留白與排版**：維持適當的內距（padding）與邊距（margin），資訊密度高但不壅擠。
-   - **字體與易讀性**：以乾淨無襯線字體（Sans-serif）為基礎，提供良好的行高（line-height: 1.5 ~ 1.6）。
-3. **響應式網頁設計（Responsive Web Design, RWD）**：
-   - 完整支援桌面電腦（Desktop）、平板（Tablet）與智慧型手機（Mobile）。
-   - 手機版排版嚴禁橫向溢出（No Horizontal Overflow/Scroll）。
-4. **語系與文字**：
-   - 全站介面、提示訊息與預設示範資料**一律採用繁體中文（zh-TW）**。
+- **專案名稱**：北大選課資訊指南（NTPU Course Guide）
+- **專案架構**：純前端靜態網站（HTML5 + 原生 CSS3 + Vanilla JavaScript ES6+），**零後端、零資料庫伺服器、零打包工具鏈（無 Webpack / Vite / React / Vue）**，可直接部署於 **GitHub Pages**。
+- **目前收錄資料**：
+  - `courses.js`：共 **149 筆**官方課程資料（皆標記 `isDemo: false`、`verificationStatus: "官方資料"`）：
+    - **115-1**（`115學年度第1學期`）：**75 筆**（企管系官方查詢結果）。
+    - **115-2**（`115學年度第2學期`）：**74 筆**（115-2 官方查詢截圖；未提供欄位填 `null`，評分方式填 `"未公開"`）。
+  - `reviews.js`：共 **24 筆**歷史學生修課心得（皆 `isOfficialSyllabus: false`，非 115 學年度官方課綱）：
+    - **10 筆**：Dcard 臺北大學板公開文章（含真實 `sourceUrl`）。
+    - **14 筆**：NTPU 選課大全 `no21.ntpu.org` 歷史截圖（`sourceUrl: null`）。
+    - 目前與 `courses.js` 精確命中 **2 門課 × 2 學期**（`U1121` 朱紀仰《經濟學》、`U2109` 林定香《統計學》）。
+  - `faculty.js`：共 **71 位**教師索引（含 115-1 / 115-2 開課紀錄 `offerings` 與對應評價索引 `relatedReviews`；不同字形不猜測合併，評價不跨課套用）。
+- **核心功能**：
+  1. 即時關鍵字搜尋（200ms debounce）與多條件交集（AND）篩選（含學期 `115-1` / `115-2`、系所、修別、學分、資料狀態）。
+  2. 卡片式課程清單瀏覽與空狀態提示。
+  3. 單筆課程詳細資訊彈窗（Modal），支援多筆歷史修課心得顯示與同教師其他開課紀錄。
+  4. 手動匯入官方 CSV / JSON 課程資料（前端記憶體內暫存）。
+- **非官方聲明**：本網站非國立臺北大學官方選課系統，不具加退選或登記功能；所有正式課程資訊與選課作業以學校教務處及官方課程查詢系統公告為準。
 
 ---
 
-## 4. 網站主要功能規格
+## 2. 網頁整體風格與 RWD 規範
 
-網站核心功能規劃分為六大模組：
-
-### A. 首頁（Home / Header）
-- 顯示清楚的網站名稱（北大選課資訊指南 NTPU Course Guide）與副標題簡介。
-- 顯眼置中的多功能課程搜尋欄。
-- 快速課程分類或篩選入口導覽。
-
-### B. 課程搜尋（Instant Search）
-- 使用者可輸入關鍵字進行模糊搜尋。
-- 支援比對欄位：**課程名稱**、**授課教師**、**開課系所**或**關鍵字/代碼**。
-- 搜尋結果應即時反應更新（配合 debounce 機制優化體驗）。
-
-### C. 課程多重條件篩選（Multi-criteria Filtering）
-- 提供以下多維度篩選條件：
-  1. **開課系所**（如：資工系、企管系、法律系、社工系、全校通識中心等）。
-  2. **修別類型**（必修、選修、通識）。
-  3. **學分數**（1 學分、2 學分、3 學分、4 學分以上）。
-- **多條件連動**：搜尋文字與各篩選條件必須能「交集（AND）運作」，不得互相覆蓋或產生衝突。
-
-### D. 課程資訊卡片（Course Card）
-- 列表以網格或卡片流形式呈現。
-- 每張卡片外顯重點資訊：
-  - 課程名稱（清晰標題）
-  - 授課教師
-  - 開課系所
-  - 學分數
-  - 課程類型標籤（必修/選修/通識色彩標記）
-  - 示範資料警示標籤（若是示範資料則標示）
-
-### E. 課程詳細資訊彈窗/抽屜（Course Detail Modal / Drawer）
-- 點擊卡片後開啟詳細視窗。
-- 完整展示課程資訊：上課星期與節次、學期、課程介紹、資料來源等。
-- 資料欄位存在時才渲染呈現，若欄位為空則優雅隱藏，不破壞排版。
-
-### F. 空結果與狀態提示（Empty & Error State）
-- 當搜尋或篩選條件無任何符合課程時，顯示友善的空結果提示圖示與說明文字（例如：「查無符合條件的課程，請嘗試放寬篩選條件或更換關鍵字」）。
-- 提供一鍵「清除所有篩選條件」按鈕。
+- **視覺原則**：簡潔清爽、卡片式資訊呈現、高對比易讀、繁體中文（`zh-TW`）為主、桌機與手機體驗一致。
+- **配色與設計變數（定義於 `style.css` `:root`）**：
+  - **主色（北大深藍／活力藍）**：`--primary-900` `#0f2461` ～ `--primary-50` `#eff6ff`。
+  - **背景與中性色**：`--bg-body: #f8fafc`、`--bg-surface: #ffffff`、`--bg-subtle: #f1f5f9`、`--text-primary: #0f172a`、`--text-secondary: #475569`、`--text-muted: #64748b`、`--border-light: #e2e8f0`。
+  - **語意標籤色**：必修（藍）、選修（綠）、必選修依應修系級而異（靛藍 `.mixed`）、通識（琥珀）、未公開（中性灰 `.unknown`）、官方資料（翡翠綠）、有歷史心得（紫 `.has-review`）、待查證（橘 `.pending-check`）。
+  - **圓角與陰影**：`--radius-sm` `6px`、`--radius-md` `10px`、`--radius-lg` `16px`、`--radius-full` `9999px`；陰影 `--shadow-xs` ～ `--shadow-xl`。
+- **版面與 RWD 斷點（實際定義於 `style.css`）**：
+  - `.container`：`max-width: 1200px; padding: 0 1.25rem;`，`body` 設 `overflow-x: hidden`。
+  - **桌機（> 1024px）**：`.filter-grid` 為 **5 欄**（學期、系所、修別、學分、狀態）；`.course-grid` 為 `repeat(auto-fill, minmax(330px, 1fr))`。
+  - **平板（`max-width: 1024px`）**：`.filter-grid` 改為 2 欄。
+  - **手機（`max-width: 768px`）**：`.site-en` 隱藏；`.filter-grid`、`.course-grid`、`.modal-info-grid` 改單欄；`.modal-card` `max-height: 95vh`。
+  - **小螢幕（`max-width: 480px`）**：隱藏 `.badge-unofficial` / `.badge-semester`；`.filter-header-bar` 與 `.review-source-action` 垂直堆疊；`.btn-reset` 滿版。
 
 ---
 
-## 5. 課程資料結構規範
+## 3. 頁面結構（以 `index.html` 現況為準）
 
-課程資料儲存於前端靜態檔案（`data/courses.js`），必須遵守以下欄位格式定義：
-
-### 5.1 資料欄位定義（TypeScript 風格示意）
-```javascript
-/**
- * @typedef {Object} Course
- * @property {string} id - 課程唯一識別碼（如 "1131-CSI2001"）
- * @property {string} name - 課程名稱
- * @property {string} department - 開課系所名稱
- * @property {string} instructor - 授課教師姓名
- * @property {number} credits - 學分數（數值型態，如 3）
- * @property {"必修" | "選修" | "通識"} type - 課程修別類型
- * @property {string} schedule - 上課星期與節次（如 "三 2-4" 或 "五 5-6"）
- * @property {string} description - 課程內容簡介或教學目標
- * @property {string} semester - 學年度及學期（如 "113-1" 或 "113學年度第1學期"）
- * @property {string} source - 資料來源（如 "示範資料" 或 "國立臺北大學課程查詢系統"）
- * @property {boolean} isDemo - 是否為示範資料（true/false）
- */
-```
-
-### 5.2 資料真實性與誠信準則
-1. **未取得官方授權或未爬取真實資料前**：
-   - 所有產生的測試資料欄位 `isDemo` **必須設定為 `true`**。
-   - 資料來源 `source` 必須明確註記為「示範資料」。
-   - 介面上必須有清晰標記，**絕不得將示範資料宣稱為學校官方正式資料**。
-2. **禁止虛構**：
-   - 不得隨意編造真實教師姓名搭配虛構之開課時間、學分或名額。
-3. **資料一致性**：
-   - 納入真實資料時，必須明確標記學期（`semester`）與資料來源（`source`），避免不同學期之課程資料混淆。
+1. **標頭導覽列 `<header class="site-header">`**（Logo、標題、匯入按鈕 `#openImportBtn`、`非官方平台`、`115-1 / 115-2 真實資料`）
+2. **免責與公告橫幅 `<aside class="notice-banner">`**
+3. **主視覺與即時搜尋區 `<section class="hero-section">`**（`#searchInput`、`#searchClearBtn`）
+4. **條件篩選面板 `<section class="filter-panel">`**（五欄 AND 篩選：`#semesterSelect`、`#departmentSelect`、`#typeSelect`、`#creditsSelect`、`#statusSelect`、`#activeFilterBadge`、`#resetFiltersBtn`）
+5. **結果統計列 `.results-meta-bar`**（`#matchedCount`、`#totalCount`、`#reviewCountBadge`）
+6. **課程清單／卡片區 `<section class="course-list-section">`**（`#courseGrid` + `#emptyState`；卡片顯示學期、修別、官方資料、有歷史心得筆數、待查證徽章、學分、課名、系所與流水號、教師、時間）
+7. **單筆課程詳情彈窗 `<div id="courseModal">`**（Modal 形式）：
+   - `#modalDataNoteBox`（待查證警示，如 `U4062`）
+   - `.modal-info-grid`（教師、學分、時間、開課學期、官方流水號 `#modalCourseCode`、授課語言 `#modalLanguage`、官方評分方式 `#modalGradingMethod`、選課人數／上限 `#modalEnrollmentItem` 有值時才顯示）
+   - `#modalOfficialLinks`（`syllabusUrl` / `teacherUrl` 有值時才顯示）
+   - `#modalDescription`（官方備註／簡介）
+   - `.review-section`（提醒「非 115 學年度官方課綱，僅供參考」＋ `#reviewListContainer` 支援多筆卡片，顯示 `difficulty`、`recommendation` 含 `0/5`、`gradingInfo`、`teachingStyle`、`note`、`sourceUrl` 或純文字來源）
+   - `#facultyOtherSection`（來自 `faculty.js`，顯示同教師其他已收錄開課紀錄，註明「評價不跨課套用」）
+   - `.modal-source-box`（資料來源與可信度聲明）
+8. **官方資料匯入彈窗 `<div id="importModal">`**（支援 JSON / CSV 貼上、範本填入、格式驗證）
+9. **頁尾 `<footer class="site-footer">`**
 
 ---
 
-## 6. 專案檔案結構規範
+## 4. 檔案命名、放置與載入順序
 
-專案整體目錄保持扁平、精簡且直觀：
+本專案採用**根目錄扁平結構**（無 `data/` 子目錄）：
 
 ```text
 ntpu-course-guide/
-├── AGENTS.md        # AI 開發指引與規範文件（本文件）
-├── index.html       # 網站首頁結構（HTML5）
-├── style.css        # 全站樣式與響應式規則（CSS3）
-├── script.js        # 核心搜尋、篩選、UI 互動邏輯（Vanilla JS）
-└── data/
-    └── courses.js   # 靜態課程資料清單（JS 物件陣列）
+├── AGENTS.md      # AI 開發與維護規範（本文件）
+├── index.html     # 頁面骨架與所有 Modal 結構
+├── style.css      # CSS 變數、元件樣式與 RWD 規則
+├── reviews.js     # 歷史修課心得資料庫（TEACHER_REVIEWS_DATA）與三層比對函式
+├── courses.js     # 官方課程資料庫（COURSES_DATA，115-1 + 115-2）
+├── faculty.js     # 教師與跨學期開課索引（FACULTY_DATA）與輔助查詢函式
+└── script.js      # 核心互動邏輯（IIFE）
 ```
 
----
-
-## 7. AI 開發與協同規則（Rules for AI Agents）
-
-所有在後續階段協助開發、重構或除錯之 AI 助理，必須嚴格遵守以下守則：
-
-1. **優先閱讀文件**：每一次對話或開發任務開始前，必須先重讀 `AGENTS.md`，理解現有規範與限制。
-2. **架構不可擅改**：維持純前端（HTML + CSS + JS）靜態架構，嚴禁私自引入需編譯的工具鏈（如 Webpack、Vite）、外部後端或需付費之 API。
-3. **資料集中管理**：新增或修改課程資料時，一律僅能修改 `data/courses.js`，不可在 `script.js` 內寫死（hardcode）課程資料。
-4. **功能防退化（No Regression）**：新增任何功能或視覺調整時，必須確保原本已實作之「即時搜尋」、「多重分類篩選」及「詳細資訊彈窗」功能完好無損。
-5. **視覺統一性**：遵循北大藍白主題風格，保持邊角、陰影、間距與色彩的一致性。
-6. **互動可用性**：所有按鈕、下拉選單、搜尋欄、關閉按鈕與點擊事件皆必須具有良好互動反饋與無障礙操作性。
-7. **變更範圍意識**：進行程式碼編輯前，先分析會牽涉到哪些檔案，避免產生孤立程式碼或重複宣告。
-8. **嚴禁偽造事實**：不得自行胡亂編造課程或將未驗證資料偽裝為學校官方資料。
+- **GitHub Pages 相對路徑**：所有資源引用一律使用 `./` 相對路徑，嚴禁根目錄絕對路徑。
+- **腳本載入順序**：`./reviews.js` → `./courses.js` → `./faculty.js` → `./script.js`。
+- **檔名調整與否**：現有 7 個檔案皆符合小寫英文／連字號慣例，**無須更名**。
 
 ---
 
-## 8. 未來擴充方向（Future Roadmap）
+## 5. 資料結構與校對規範
 
-在基礎功能（搜尋、篩選、卡片、詳細資訊）穩定後，後續階段可依循此規範逐步擴充以下功能：
+### 5.1 課程資料庫 `courses.js`（`const COURSES_DATA = [...]`，149 筆）
 
-1. **個人課表模擬規劃**：學生可點擊將課程加入排課試算表，自動生成視覺化一週課表。
-2. **課程收藏功能（Favorites / Bookmarks）**：使用瀏覽器 `localStorage` 儲存學生喜愛的課程清單，免登入即可跨頁保存。
-3. **課程衝堂即時偵測**：加入課表時自動檢查星期與節次是否重疊，並彈出警示提醒。
-4. **學分統計與分類彙整**：自動計算已排課程之必修、選修、通識各向度累積學分數。
-5. **畢業學分自我檢核**：依不同系所規章比對目前選修學分進度。
-6. **課程心得與評分機制**：透過靜態評論匯入或無伺服器整合提供修課評價參考。
-7. **官方課程資料自動化匯入工具**：提供 Python 轉換腳本將學校開放課表資料格式化為 `data/courses.js`。
+| 欄位名稱 | 型別 | 說明 |
+|---|---|---|
+| `id` | `string` | **含學期的複合唯一鍵**（如 `"115-1-U1121"`、`"115-2-U1121"`），避免跨學期流水號撞號 |
+| `courseCode` | `string` | 原始官方流水號（如 `"U1121"`、`"M5067"`） |
+| `name` / `department` / `instructor` / `schedule` | `string` | 與官方系統／截圖完全一致 |
+| `credits` | `number` | 整數數值（`1` / `2` / `3`） |
+| `type` | `string \| null` | 修別（115-1：`"必修"` / `"選修"` / `"必選修依應修系級而異"`；115-2 截圖未提供填 `null`） |
+| `description` | `string \| null` | 官方備註；未提供填 `null` |
+| `semester` | `string` | `"115學年度第1學期"` / `"115學年度第2學期"` |
+| `term` | `string` | 短學期代碼 `"115-1"` / `"115-2"`（`#semesterSelect` 篩選鍵） |
+| `source` | `string` | 明確來源描述（區分 115-1 查詢結果與 115-2 截圖） |
+| `verificationStatus` | `string` | `"官方資料"` |
+| `isDemo` | `boolean` | 真實資料一律 `false` |
+| `gradingMethod` | `string` | 官方評分方式；未公開一律填 `"未公開"` |
+| `language` | `string \| null` | 授課語言 |
+| `syllabusUrl` / `teacherUrl` / `capacity` / `enrolled` / `targetStudents` / `requirement` | `string \| null` | 官方系統欄位；截圖未提供填 `null` |
+| `dataNote` | `string \| null` | 資料待查證備註（例如 `U4062` 亂碼字元註記） |
+| `teacherReview` | `string \| null`（選填） | 若需手動指定 `reviews.js` ID 可加入 |
 
-> **擴充原則**：新增上述任何擴充功能時，必須維持完全相容於原本的資料結構與視覺設計規範。
+### 5.2 歷史修課心得 `reviews.js`（`const TEACHER_REVIEWS_DATA = [...]`，24 筆）
+
+保留原有 14 欄位並擴充結構化欄位：
+- `courseSerial`（`string | null`）：流水號（如 `"U1236"`、`"U1104"`、`"N3078"`、`"U1121"`）。
+- `term`（`string`）：學期標註（同步寫入 `reviewSemester`）。
+- `difficulty` / `recommendation`（`number | null`）：難度／推薦評分（**`0` 為有效數值，不得與 `null` 混淆**）。
+- `gradingInfo`（`string`）：歷史評分文字（同步寫入 `gradingExam`）。
+- `isOfficialSyllabus`（`boolean`）：一律 `false`。
+- `sourceUrl`（`string | null`）：Dcard 保留真實連結；`no21.ntpu.org` 截圖填 `null`（僅顯示來源文字）。
+- `note`（`string | null`）：截圖裁切、異字紀錄或不可跨課合併說明。
+
+**三層正規化比對 `findTeacherReviews(course)`（回傳陣列）**：
+1. 明確指定 `reviewId`。
+2. `course.courseCode === review.courseSerial` **且**（正規化教師姓名命中 **或** 正規化課名相同）— 防止跨年流水號撞號誤配。
+3. 正規化課名相同 **且** 正規化教師姓名命中（支援合授教師拆分、統一全半形標點與空白、去除職稱與括號）。
+- **嚴禁僅依「教師姓名」跨課程配對。**
+
+### 5.3 教師索引 `faculty.js`（`const FACULTY_DATA = [...]`，71 位）
+- 每筆包含：`name`、`departments`、`offerings`（含 `courseId`、`courseCode`、`term`、`courseName`、`credits`、`language`、`schedule`、`gradingMethod`、`coTaught`、`coInstructors`）、`relatedReviews`（含 `reviewId`、`courseName`、`courseSerial`、`term`、`sourcePlatform`）、`dataNote`。
+- 合授課程拆分為個別教師紀錄；**開課紀錄與評價索引明確分離，不跨課套用評價**。
 
 ---
 
-## 9. 測試與驗收清單（Quality Assurance Checklist）
+## 6. 修改與新增規則
 
-每次完成程式碼修改或功能提交前，必須逐項驗證以下項目：
+1. **嚴禁虛構資料**：未公開／截圖未提供欄位一律填 `null` 或 `"未公開"`；不得編造教師、課名、學分、時段、連結或心得。
+2. **維持純前端模組化**：禁止將課程或心得寫死在 `script.js`，禁止引入需打包工具鏈或後端 API。
+3. **保護既有邏輯與安全性**：
+   - 保留 `applyFilters()` 對「關鍵字、學期、系所、修別、學分、狀態」六項條件的交集（AND）邏輯。
+   - 保留 `isDemo !== true` 防護過濾與 `escapeHtml()`（含 `null` / `undefined` 防護）。
+   - 外部連結須帶 `target="_blank" rel="noopener noreferrer"`；`sourceUrl` 為 `null` 時不可產生空連結 `href="#"`。
+4. **每次修改後的標準回報格式**：列出受影響檔案清單、資料／篩選相容性說明、驗證方式與結果（若無法在瀏覽器執行須明說）。
 
-- [ ] **首頁載入**：在瀏覽器中開啟 `index.html` 畫面正常渲染，無任何 Console 錯誤。
-- [ ] **中文即時搜尋**：輸入中文課程名稱、系所或教師姓名，能正確即時過濾並顯示相應課程。
-- [ ] **複合篩選連動**：同時切換系所、修別（必/選/通）與學分數時，結果皆符合交集邏輯。
-- [ ] **卡片與詳細視窗**：點擊卡片能正確開啟詳細資訊視窗，資訊齊全且關閉功能正常。
-- [ ] **空狀態提示**：當輸入找不到的關鍵字時，有友善的無結果提示與清空按鈕。
-- [ ] **跨裝置響應式**：在手機（寬度 375px ~ 430px）與平板視窗下無水平捲動軸、排版無擠壓破裂。
-- [ ] **GitHub Pages 部署相容性**：檔案皆使用相對路徑，靜態託管時無 404 資源載入失敗問題。
-- [ ] **示範資料標註**：示範課程具有明顯的 DEMO 提示標章，不誤導使用者。
+---
+
+## 7. 已知待查證事項
+
+1. **`U4062` 供應鏈管理（115-1）**：原檔教師姓名含亂碼字元 `吳成`（`U+FFFD`），維持原樣並已於卡片與 Modal 標註「待查證」。
+2. **疑似異字未合併（依確認各自保留）**：
+   - `U1164` 會計學：115-1「曾家璿」 vs 115-2「曾家臻」。
+   - `U2374` 統計學：115-1「謝璦如」 vs 115-2「謝瓊如」。
+   - 詹佳縈（115-1 `U2115` 財務管理） vs 詹佳榮（115-2 `M6645` / `U3776` 衍生性金融商品）。
+3. **評價截圖原字與裁切紀錄**：
+   - 「王嵐琪」110 學年《總體經濟學》評價已統一為「王嵐琪」，`note` 保留截圖原字「王胤琪」紀錄。
+   - 「徐芳霞」、「羅至美」、「劉佳昊」評分尾端或下學期截圖不完整，已於 `note` 註記。
+   - 「陳孝琪」Dcard《經濟學原理》與 no21《經濟學》課名不同，分開保留未合併。
+4. **匯入 Modal 限制**：`parseCsvCourses()` 採簡易 `split(',')`，匯入資料僅暫存於記憶體（重整遺失）；正式資料擴充請直接寫入 `courses.js`。
+5. **殘留 CSS 變數**：`style.css` 仍保留 `--tag-demo-*` 變數。
+
+---
+
+## 8. 驗證清單
+
+- [ ] `courses.js`（149 筆、唯一 `id` 149 筆、`credits` 為整數、`isDemo === false`）、`reviews.js`（24 筆、`0/5` 為數字 `0`、`no21` `sourceUrl === null`）、`faculty.js`（71 位）皆為合法 JS 且欄位型別正確。
+- [ ] 配對測試：`U1121`（115-1 / 115-2 朱紀仰）與 `U2109`（115-1 / 115-2 林定香）正確命中；`115-2-U2297`（王嵐琪／貨幣銀行學）**不會**誤配到《總體經濟學》評價。
+- [ ] 瀏覽器載入無 Console 錯誤、無 404，六項篩選條件交集正常，Modal 與 RWD（桌機／平板／手機）無橫向溢出。
+- [ ] 全站資源維持 `./` 相對路徑，GitHub Pages 部署相容。

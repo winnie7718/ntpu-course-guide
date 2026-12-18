@@ -36,7 +36,7 @@
           匯入官方課程 (CSV / JSON)
         </button>
         <span class="badge-unofficial">非官方平台</span>
-        <span class="badge-semester">115-1 真實資料查證</span>
+        <span class="badge-semester">115-1 / 115-2 真實資料</span>
       </div>
     </div>
   </header>
@@ -117,18 +117,32 @@
       </div>
 
       <div class="filter-grid">
+        <!-- 學期篩選 -->
+        <div class="filter-control-item">
+          <label for="semesterSelect" class="filter-label">開課學期</label>
+          <div class="select-wrapper">
+            <select id="semesterSelect" class="filter-select">
+              <option value="all">全部學期 (115-1 / 115-2)</option>
+              <option value="115-1">115-1 (115學年度第1學期)</option>
+              <option value="115-2">115-2 (115學年度第2學期)</option>
+            </select>
+          </div>
+        </div>
+
         <!-- 系所篩選 -->
         <div class="filter-control-item">
           <label for="departmentSelect" class="filter-label">開課系所</label>
           <div class="select-wrapper">
             <select id="departmentSelect" class="filter-select">
               <option value="all">全部系所</option>
-              <option value="企業管理學系">企業管理學系</option>
-              <option value="經濟學系">經濟學系</option>
-              <option value="會計學系">會計學系</option>
-              <option value="資訊工程學系">資訊工程學系</option>
-              <option value="法律學系">法律學系</option>
-              <option value="通識教育中心">通識教育中心</option>
+              <option value="企管系">企管系</option>
+              <option value="企碩">企碩</option>
+              <option value="統計系">統計系</option>
+              <option value="經濟系">經濟系</option>
+              <option value="會計系">會計系</option>
+              <option value="語言">語言</option>
+              <option value="財務金融碩士學位學程">財務金融碩士學位學程</option>
+              <option value="法律學系法學組">法律學系法學組</option>
             </select>
           </div>
         </div>
@@ -141,7 +155,9 @@
               <option value="all">全部修別</option>
               <option value="必修">必修</option>
               <option value="選修">選修</option>
+              <option value="必選修依應修系級而異">必選修依應修系級而異</option>
               <option value="通識">通識</option>
+              <option value="未公開">未公開（截圖未標示）</option>
             </select>
           </div>
         </div>
@@ -176,7 +192,7 @@
     <!-- 結果統計列 -->
     <div class="results-meta-bar">
       <div class="meta-stats">
-        共找到 <strong id="matchedCount">0</strong> 門課程（目前資料庫完成官方查證課程：<span id="totalCount">0</span> 門，已收錄真實教師修課心得 <span id="reviewCountBadge" class="stats-highlight">10</span> 門）
+        共找到 <strong id="matchedCount">0</strong> 門課程（目前資料庫完成官方查證課程：<span id="totalCount">0</span> 門，已收錄歷史修課心得 <span id="reviewCountBadge" class="stats-highlight">24</span> 筆）
       </div>
       <div class="meta-legend">
         <span class="legend-item"><span class="status-dot official"></span>官方已核實資料</span>
@@ -240,6 +256,9 @@
       </div>
 
       <div class="modal-body">
+        <!-- 資料待查證警示（如亂碼姓名） -->
+        <div id="modalDataNoteBox" class="modal-data-note" style="display: none;"></div>
+
         <!-- 資訊屬性網格 -->
         <div class="modal-info-grid">
           <div class="modal-info-item">
@@ -258,7 +277,26 @@
             <span class="info-label">開課學期</span>
             <span class="info-value" id="modalSemester">--</span>
           </div>
+          <div class="modal-info-item">
+            <span class="info-label">官方流水號</span>
+            <span class="info-value" id="modalCourseCode">--</span>
+          </div>
+          <div class="modal-info-item">
+            <span class="info-label">授課語言</span>
+            <span class="info-value" id="modalLanguage">--</span>
+          </div>
+          <div class="modal-info-item">
+            <span class="info-label">官方評分方式</span>
+            <span class="info-value" id="modalGradingMethod">未公開</span>
+          </div>
+          <div class="modal-info-item" id="modalEnrollmentItem" style="display: none;">
+            <span class="info-label">選課人數／上限</span>
+            <span class="info-value" id="modalEnrollment">--</span>
+          </div>
         </div>
+
+        <!-- 官方課綱與教師課表連結（有值時才顯示） -->
+        <div id="modalOfficialLinks" class="modal-official-links" style="display: none;"></div>
 
         <!-- 課程介紹 -->
         <div class="modal-section">
@@ -270,65 +308,29 @@
               <line x1="16" y1="17" x2="8" y2="17"></line>
               <polyline points="10 9 9 9 8 9"></polyline>
             </svg>
-            課程介紹與教學目標
+            課程介紹與官方備註
           </h3>
           <p id="modalDescription" class="modal-description-text">--</p>
         </div>
 
-        <!-- 教師修課心得區塊 (真實學生修課心得與來源連結) -->
+        <!-- 教師修課心得區塊 (歷史修課心得，支援多筆顯示) -->
         <div class="modal-section review-section">
           <div class="review-section-header">
             <h3 class="modal-section-title">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
               </svg>
-              教師修課心得分享
+              歷史修課心得與參考評分
             </h3>
             <span id="reviewCredibilityBadge" class="review-credibility-tag">--</span>
           </div>
 
-          <!-- 有心得時的卡片結構 -->
-          <div id="reviewCardContent" class="review-card-container">
-            <div class="review-meta-bar">
-              <span class="review-semester-tag" id="reviewSemesterText">心得所屬學期：--</span>
-              <span class="review-count-tag" id="reviewCountText">資料筆數：--</span>
-            </div>
+          <p class="review-disclaimer-banner">
+            提醒：以下為過往學年度學生心得或歷史截圖紀錄，<strong>非 115 學年度官方課綱</strong>，僅供參考。配對採「流水號／課名＋教師」正規化比對，絕不跨課程套用評價。
+          </p>
 
-            <div class="review-detail-grid">
-              <div class="review-detail-item">
-                <span class="review-item-label">教學風格</span>
-                <p class="review-item-text" id="reviewTeachingStyle">--</p>
-              </div>
-              <div class="review-detail-item">
-                <span class="review-item-label">作業負擔</span>
-                <p class="review-item-text" id="reviewHomeworkLoad">--</p>
-              </div>
-              <div class="review-detail-item">
-                <span class="review-item-label">考試與評分方式</span>
-                <p class="review-item-text" id="reviewGradingExam">--</p>
-              </div>
-              <div class="review-detail-item">
-                <span class="review-item-label">正面心得摘要</span>
-                <p class="review-item-text" id="reviewProsSummary">--</p>
-              </div>
-              <div class="review-detail-item alert-caution">
-                <span class="review-item-label">修課注意事項</span>
-                <p class="review-item-text" id="reviewPrecautions">--</p>
-              </div>
-            </div>
-
-            <div class="review-source-action">
-              <span class="review-source-label">心得原始出處：</span>
-              <a id="reviewSourceUrl" href="#" target="_blank" rel="noopener noreferrer" class="link-external-source">
-                <span id="reviewSourcePlatform">前往原始文章連結</span>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                  <polyline points="15 3 21 3 21 9"></polyline>
-                  <line x1="10" y1="14" x2="21" y2="3"></line>
-                </svg>
-              </a>
-            </div>
-          </div>
+          <!-- 有心得時的動態清單容器 -->
+          <div id="reviewListContainer" class="review-list-container" style="display: none;"></div>
 
           <!-- 無心得時的提示結構 -->
           <div id="reviewEmptyNotice" class="review-empty-box" style="display: none;">
@@ -340,10 +342,24 @@
               </svg>
             </div>
             <div class="empty-review-text">
-              <strong>目前尚無已查證修課心得</strong>
-              <p>本平台嚴格審核評價來源，未經查核之課程絕不撰寫主觀評價。所有歷史修課心得不代表 115-1 授課安排。</p>
+              <strong>目前尚無對應本課程的已查證修課心得</strong>
+              <p>本平台嚴格遵守「同課程＋同教師／流水號」配對規則，不將同一教師其他課程的評價混入本課。</p>
             </div>
           </div>
+        </div>
+
+        <!-- 同教師其他開課紀錄（來自 faculty.js） -->
+        <div id="facultyOtherSection" class="modal-section faculty-section" style="display: none;">
+          <h3 class="modal-section-title">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            同教師其他已收錄開課紀錄（僅供參考，評價不跨課套用）
+          </h3>
+          <div id="facultyOtherContent" class="faculty-other-content"></div>
         </div>
 
         <!-- 資料來源與可信度聲明 -->
@@ -441,9 +457,10 @@
     </div>
   </footer>
 
-  <!-- 腳本載入順序：先載入真實心得資料庫、課程資料庫，再載入核心邏輯 -->
+  <!-- 腳本載入順序：先載入心得資料庫、課程資料庫、教師索引，再載入核心邏輯 -->
   <script src="./reviews.js"></script>
   <script src="./courses.js"></script>
+  <script src="./faculty.js"></script>
   <script src="./script.js"></script>
 </body>
 </html>

@@ -14,6 +14,7 @@
   // ================= DOM 元素快取 =================
   const searchInput = document.getElementById('searchInput');
   const searchClearBtn = document.getElementById('searchClearBtn');
+  const semesterSelect = document.getElementById('semesterSelect');
   const departmentSelect = document.getElementById('departmentSelect');
   const typeSelect = document.getElementById('typeSelect');
   const creditsSelect = document.getElementById('creditsSelect');
@@ -43,23 +44,25 @@
   const modalCredits = document.getElementById('modalCredits');
   const modalSchedule = document.getElementById('modalSchedule');
   const modalSemester = document.getElementById('modalSemester');
+  const modalCourseCode = document.getElementById('modalCourseCode');
+  const modalLanguage = document.getElementById('modalLanguage');
+  const modalGradingMethod = document.getElementById('modalGradingMethod');
+  const modalEnrollmentItem = document.getElementById('modalEnrollmentItem');
+  const modalEnrollment = document.getElementById('modalEnrollment');
+  const modalOfficialLinks = document.getElementById('modalOfficialLinks');
+  const modalDataNoteBox = document.getElementById('modalDataNoteBox');
   const modalDescription = document.getElementById('modalDescription');
   const modalSource = document.getElementById('modalSource');
   const modalVerificationStatus = document.getElementById('modalVerificationStatus');
 
-  // 教師心得區塊元素
+  // 教師心得區塊元素（支援多筆）
   const reviewCredibilityBadge = document.getElementById('reviewCredibilityBadge');
-  const reviewCardContent = document.getElementById('reviewCardContent');
-  const reviewSemesterText = document.getElementById('reviewSemesterText');
-  const reviewCountText = document.getElementById('reviewCountText');
-  const reviewTeachingStyle = document.getElementById('reviewTeachingStyle');
-  const reviewHomeworkLoad = document.getElementById('reviewHomeworkLoad');
-  const reviewGradingExam = document.getElementById('reviewGradingExam');
-  const reviewProsSummary = document.getElementById('reviewProsSummary');
-  const reviewPrecautions = document.getElementById('reviewPrecautions');
-  const reviewSourceUrl = document.getElementById('reviewSourceUrl');
-  const reviewSourcePlatform = document.getElementById('reviewSourcePlatform');
+  const reviewListContainer = document.getElementById('reviewListContainer');
   const reviewEmptyNotice = document.getElementById('reviewEmptyNotice');
+
+  // 同教師其他開課紀錄區塊（faculty.js）
+  const facultyOtherSection = document.getElementById('facultyOtherSection');
+  const facultyOtherContent = document.getElementById('facultyOtherContent');
 
   // 官方資料匯入 Modal 元素
   const openImportBtn = document.getElementById('openImportBtn');
@@ -136,6 +139,9 @@
     });
 
     // 下拉選單連動
+    if (semesterSelect) {
+      semesterSelect.addEventListener('change', applyFilters);
+    }
     departmentSelect.addEventListener('change', applyFilters);
     typeSelect.addEventListener('change', applyFilters);
     creditsSelect.addEventListener('change', applyFilters);
@@ -219,42 +225,58 @@
    */
   function applyFilters() {
     const keyword = searchInput.value.trim().toLowerCase();
+    const selectedSemester = semesterSelect ? semesterSelect.value : 'all';
     const selectedDept = departmentSelect.value;
     const selectedType = typeSelect.value;
     const selectedCredits = creditsSelect.value;
     const selectedStatus = statusSelect ? statusSelect.value : 'all';
 
     const filtered = rawCourses.filter((course) => {
-      // 1. 關鍵字模糊比對（課程名稱、教師、系所、課程代碼、課綱簡介、上課時間、資料來源）
+      // 1. 關鍵字模糊比對（課名、教師、系所、複合 ID、官方流水號、備註、時間、語言、學期、來源）
       if (keyword) {
-        const matchName = course.name && course.name.toLowerCase().includes(keyword);
-        const matchInstructor = course.instructor && course.instructor.toLowerCase().includes(keyword);
-        const matchDept = course.department && course.department.toLowerCase().includes(keyword);
-        const matchId = course.id && course.id.toLowerCase().includes(keyword);
-        const matchDesc = course.description && course.description.toLowerCase().includes(keyword);
-        const matchSchedule = course.schedule && course.schedule.toLowerCase().includes(keyword);
-        const matchSource = course.source && course.source.toLowerCase().includes(keyword);
-
-        if (!(matchName || matchInstructor || matchDept || matchId || matchDesc || matchSchedule || matchSource)) {
+        const matchFields = [
+          course.name,
+          course.instructor,
+          course.department,
+          course.id,
+          course.courseCode,
+          course.description,
+          course.schedule,
+          course.language,
+          course.term,
+          course.semester,
+          course.source
+        ];
+        const hit = matchFields.some((val) => val && String(val).toLowerCase().includes(keyword));
+        if (!hit) {
           return false;
         }
       }
 
-      // 2. 開課系所篩選
+      // 2. 開課學期篩選 (115-1 / 115-2)
+      if (selectedSemester !== 'all') {
+        const courseTerm = course.term || course.semester || '';
+        if (courseTerm !== selectedSemester) {
+          return false;
+        }
+      }
+
+      // 3. 開課系所篩選
       if (selectedDept !== 'all') {
         if (course.department !== selectedDept) {
           return false;
         }
       }
 
-      // 3. 修別類型篩選 (必修 / 選修 / 通識)
+      // 4. 修別類型篩選 (必修 / 選修 / 必選修依應修系級而異 / 通識 / 未公開)
       if (selectedType !== 'all') {
-        if (course.type !== selectedType) {
+        const courseType = course.type ? course.type : '未公開';
+        if (courseType !== selectedType) {
           return false;
         }
       }
 
-      // 4. 學分數篩選 (1 / 2 / 3 / other)
+      // 5. 學分數篩選 (1 / 2 / 3 / other)
       if (selectedCredits !== 'all') {
         if (selectedCredits === 'other') {
           if (typeof course.credits !== 'number' || course.credits < 4) {
@@ -267,7 +289,7 @@
         }
       }
 
-      // 5. 資料可信度與狀態篩選
+      // 6. 資料可信度與狀態篩選
       if (selectedStatus !== 'all') {
         const courseStatus = course.verificationStatus || '官方資料';
         if (courseStatus !== selectedStatus) {
@@ -279,7 +301,7 @@
     });
 
     // 更新篩選標籤文字
-    updateActiveFilterBadge(keyword, selectedDept, selectedType, selectedCredits, selectedStatus);
+    updateActiveFilterBadge(keyword, selectedSemester, selectedDept, selectedType, selectedCredits, selectedStatus);
 
     // 渲染卡片結果
     renderCourseList(filtered);
@@ -288,9 +310,10 @@
   /**
    * 更新篩選狀態徽章
    */
-  function updateActiveFilterBadge(keyword, dept, type, credits, status) {
+  function updateActiveFilterBadge(keyword, semester, dept, type, credits, status) {
     let activeCount = 0;
     if (keyword) activeCount++;
+    if (semester && semester !== 'all') activeCount++;
     if (dept !== 'all') activeCount++;
     if (type !== 'all') activeCount++;
     if (credits !== 'all') activeCount++;
@@ -339,21 +362,25 @@
     // 產生 HTML 卡片
     const cardsHtml = courses.map((course) => {
       // 根據課程修別決定標籤樣式 class
-      let typeClass = 'required';
-      if (course.type === '選修') {
-        typeClass = 'elective';
-      } else if (course.type === '通識') {
-        typeClass = 'ge';
-      }
+      const typeLabel = course.type || '未公開';
+      const typeClass = getTypeBadgeClass(course.type);
 
-      // 檢查是否具有已收錄之教師修課心得
+      // 檢查是否具有已收錄之歷史修課心得（三層正規化比對）
       let hasReviewTag = '';
-      if (typeof findTeacherReview === 'function') {
-        const review = findTeacherReview(course.name, course.instructor, course.teacherReview);
-        if (review) {
-          hasReviewTag = `<span class="tag-badge has-review" title="已收錄真實學生歷史修課心得">有修課心得</span>`;
+      if (typeof findTeacherReviews === 'function') {
+        const matchedReviews = findTeacherReviews(course);
+        if (matchedReviews.length > 0) {
+          hasReviewTag = `<span class="tag-badge has-review" title="已收錄 ${matchedReviews.length} 筆歷史修課心得（僅供參考）">有歷史心得 (${matchedReviews.length})</span>`;
         }
       }
+
+      const termBadge = course.term
+        ? `<span class="tag-badge term">${escapeHtml(course.term)}</span>`
+        : '';
+
+      const pendingCheckBadge = course.dataNote
+        ? `<span class="tag-badge pending-check" title="${escapeHtml(course.dataNote)}">待查證</span>`
+        : '';
 
       const creditsText = (typeof course.credits === 'number') ? `${course.credits} 學分` : '學分未確認';
 
@@ -361,16 +388,18 @@
         <article class="course-card" data-course-id="${escapeHtml(course.id)}">
           <div class="card-top">
             <div class="card-badges">
-              <span class="tag-badge ${typeClass}">${escapeHtml(course.type || '修別未確認')}</span>
+              ${termBadge}
+              <span class="tag-badge ${typeClass}">${escapeHtml(typeLabel)}</span>
               <span class="tag-badge official">官方資料</span>
               ${hasReviewTag}
+              ${pendingCheckBadge}
             </div>
             <span class="credits-pill">${escapeHtml(creditsText)}</span>
           </div>
 
           <div class="card-main">
             <h3 class="card-course-name">${escapeHtml(course.name)}</h3>
-            <div class="card-department">${escapeHtml(course.department)}</div>
+            <div class="card-department">${escapeHtml(course.department)}・${escapeHtml(course.courseCode || course.id)}</div>
             
             <div class="card-details-preview">
               <div class="preview-row" title="授課教師：${escapeHtml(course.instructor)}">
@@ -431,38 +460,100 @@
   }
 
   /**
+   * 依修別回傳對應標籤樣式 class
+   */
+  function getTypeBadgeClass(type) {
+    if (type === '選修') return 'elective';
+    if (type === '通識') return 'ge';
+    if (type === '必修') return 'required';
+    if (type === '必選修依應修系級而異') return 'mixed';
+    return 'unknown';
+  }
+
+  /**
    * 開啟課程詳細資訊彈跳視窗
    */
   function openModal(course) {
+    const displayCode = course.courseCode || course.id || '尚未確認代碼';
+    const typeLabel = course.type || '未公開';
+    const typeClass = getTypeBadgeClass(course.type);
+
     modalCourseName.textContent = course.name || '未命名課程';
     modalDepartment.textContent = course.department || '--';
-    modalId.textContent = course.id || '尚未確認代碼';
+    modalId.textContent = course.term ? `${course.term} / ${displayCode}` : displayCode;
     modalInstructor.textContent = course.instructor || '尚未確認';
     modalCredits.textContent = (typeof course.credits === 'number') ? `${course.credits} 學分` : (course.credits || '尚未確認');
     modalSchedule.textContent = course.schedule || '尚未確認（以選課系統即時公告為準）';
-    modalSemester.textContent = course.semester || '115學年度第1學期';
-    modalDescription.textContent = course.description || '目前暫無課綱簡介。';
-    modalSource.textContent = course.source || '國立臺北大學課程查詢系統 (https://sea.cc.ntpu.edu.tw/pls/dev_stud/course_query_all.CHI_MAIN)';
+    modalSemester.textContent = course.semester || '尚未確認';
+
+    if (modalCourseCode) {
+      modalCourseCode.textContent = displayCode;
+    }
+    if (modalLanguage) {
+      modalLanguage.textContent = course.language || '未公開';
+    }
+    if (modalGradingMethod) {
+      modalGradingMethod.textContent = course.gradingMethod || '未公開';
+    }
+    if (modalEnrollmentItem && modalEnrollment) {
+      if (course.capacity || course.enrolled) {
+        const enrolledText = course.enrolled !== null && course.enrolled !== undefined ? course.enrolled : '未公開';
+        const capText = course.capacity !== null && course.capacity !== undefined ? course.capacity : '未公開';
+        modalEnrollment.textContent = `${enrolledText} / ${capText}`;
+        modalEnrollmentItem.style.display = '';
+      } else {
+        modalEnrollmentItem.style.display = 'none';
+      }
+    }
+
+    if (modalDataNoteBox) {
+      if (course.dataNote) {
+        modalDataNoteBox.textContent = `資料待查證提醒：${course.dataNote}`;
+        modalDataNoteBox.style.display = 'block';
+      } else {
+        modalDataNoteBox.style.display = 'none';
+      }
+    }
+
+    if (modalOfficialLinks) {
+      const linksHtml = [];
+      if (course.syllabusUrl) {
+        linksHtml.push(`<a href="${escapeHtml(course.syllabusUrl)}" target="_blank" rel="noopener noreferrer" class="btn-official-link">官方課綱查詢 ↗</a>`);
+      }
+      if (course.teacherUrl) {
+        linksHtml.push(`<a href="${escapeHtml(course.teacherUrl)}" target="_blank" rel="noopener noreferrer" class="btn-official-link">教師課表連結 ↗</a>`);
+      }
+      if (linksHtml.length > 0) {
+        modalOfficialLinks.innerHTML = linksHtml.join('');
+        modalOfficialLinks.style.display = 'flex';
+      } else {
+        modalOfficialLinks.innerHTML = '';
+        modalOfficialLinks.style.display = 'none';
+      }
+    }
+
+    modalDescription.textContent = course.description || '官方資料未提供課程備註／簡介。';
+    modalSource.textContent = course.source || '國立臺北大學課程查詢系統';
 
     if (modalVerificationStatus) {
-      modalVerificationStatus.textContent = '官方資料（可追溯之官方開課紀錄，絕非 AI 捏造）';
+      modalVerificationStatus.textContent = '官方資料（依官方查詢系統／截圖整理，未公開欄位保留 null 或「未公開」）';
     }
 
-    // 渲染彈窗修別標籤
-    let typeClass = 'required';
-    if (course.type === '選修') {
-      typeClass = 'elective';
-    } else if (course.type === '通識') {
-      typeClass = 'ge';
-    }
-
+    // 渲染彈窗標籤
+    const termBadgeHtml = course.term ? `<span class="tag-badge term">${escapeHtml(course.term)}</span>` : '';
+    const pendingBadgeHtml = course.dataNote ? `<span class="tag-badge pending-check">待查證</span>` : '';
     modalBadges.innerHTML = `
-      <span class="tag-badge ${typeClass}">${escapeHtml(course.type || '修別未確認')}</span>
+      ${termBadgeHtml}
+      <span class="tag-badge ${typeClass}">${escapeHtml(typeLabel)}</span>
       <span class="tag-badge official">官方資料</span>
+      ${pendingBadgeHtml}
     `;
 
-    // 渲染教師修課心得模組
+    // 渲染歷史修課心得模組（支援多筆）
     renderTeacherReviewSection(course);
+
+    // 渲染同教師其他開課紀錄（faculty.js）
+    renderFacultySection(course);
 
     // 顯示視窗並鎖定背景滾動
     courseModal.classList.add('active');
@@ -471,39 +562,154 @@
   }
 
   /**
-   * 渲染教師修課心得區塊
+   * 渲染教師修課心得區塊（支援多筆歷史評價，區分數字 0 與 null）
    */
   function renderTeacherReviewSection(course) {
-    let review = null;
-    if (typeof findTeacherReview === 'function') {
-      review = findTeacherReview(course.name, course.instructor, course.teacherReview);
+    let reviews = [];
+    if (typeof findTeacherReviews === 'function') {
+      reviews = findTeacherReviews(course);
+    } else if (typeof findTeacherReview === 'function') {
+      const single = findTeacherReview(course.name, course.instructor, course.teacherReview);
+      if (single) reviews = [single];
     }
 
-    if (review) {
-      // 找到完全匹配的真實修課心得
-      reviewCardContent.style.display = 'flex';
+    if (reviews.length > 0) {
+      reviewListContainer.style.display = 'flex';
       reviewEmptyNotice.style.display = 'none';
+      reviewCredibilityBadge.textContent = `已配對 ${reviews.length} 筆歷史心得（僅供參考）`;
 
-      reviewCredibilityBadge.textContent = review.credibilityBadge || '歷史學生心得';
-      reviewSemesterText.textContent = `心得所屬學期：${review.reviewSemester || '學期未確認'}`;
-      reviewCountText.textContent = `資料筆數：${review.reviewCount || '單篇學生心得'}`;
+      reviewListContainer.innerHTML = reviews.map((review) => {
+        const termText = review.term || review.reviewSemester || '學期未確認';
+        const serialText = review.courseSerial ? `・流水號 ${escapeHtml(review.courseSerial)}` : '';
 
-      reviewTeachingStyle.textContent = review.teachingStyle || '尚無紀錄';
-      reviewHomeworkLoad.textContent = review.homeworkLoad || '尚無紀錄';
-      reviewGradingExam.textContent = review.gradingExam || '尚無紀錄';
-      reviewProsSummary.textContent = review.prosSummary || '尚無紀錄';
-      reviewPrecautions.textContent = review.precautions || '尚無紀錄';
+        const scores = [];
+        if (review.difficulty !== null && review.difficulty !== undefined) {
+          scores.push(`<span class="review-score-pill difficulty">難度 ${escapeHtml(review.difficulty)} / 5</span>`);
+        }
+        if (review.recommendation !== null && review.recommendation !== undefined) {
+          scores.push(`<span class="review-score-pill recommend">推薦 ${escapeHtml(review.recommendation)} / 5</span>`);
+        }
+        const scoresHtml = scores.length > 0 ? `<div class="review-scores-row">${scores.join('')}</div>` : '';
 
-      reviewSourceUrl.href = review.sourceUrl || '#';
-      reviewSourceUrl.setAttribute('target', '_blank');
-      reviewSourceUrl.setAttribute('rel', 'noopener noreferrer');
-      reviewSourcePlatform.textContent = `前往原始討論連結（${review.sourcePlatform || 'Dcard 臺北大學板'}）`;
+        const detailItems = [];
+        const gradingText = review.gradingInfo || review.gradingExam;
+        if (gradingText) {
+          detailItems.push(`
+            <div class="review-detail-item">
+              <span class="review-item-label">歷史評分方式</span>
+              <p class="review-item-text">${escapeHtml(gradingText)}</p>
+            </div>
+          `);
+        }
+        if (review.teachingStyle) {
+          detailItems.push(`
+            <div class="review-detail-item">
+              <span class="review-item-label">教學與修課摘要</span>
+              <p class="review-item-text">${escapeHtml(review.teachingStyle)}</p>
+            </div>
+          `);
+        }
+        if (review.homeworkLoad) {
+          detailItems.push(`
+            <div class="review-detail-item">
+              <span class="review-item-label">作業負擔</span>
+              <p class="review-item-text">${escapeHtml(review.homeworkLoad)}</p>
+            </div>
+          `);
+        }
+        if (review.prosSummary) {
+          detailItems.push(`
+            <div class="review-detail-item">
+              <span class="review-item-label">正面心得摘要</span>
+              <p class="review-item-text">${escapeHtml(review.prosSummary)}</p>
+            </div>
+          `);
+        }
+        if (review.precautions) {
+          detailItems.push(`
+            <div class="review-detail-item alert-caution">
+              <span class="review-item-label">修課注意事項</span>
+              <p class="review-item-text">${escapeHtml(review.precautions)}</p>
+            </div>
+          `);
+        }
+
+        const noteHtml = review.note
+          ? `<div class="review-note-box">備註：${escapeHtml(review.note)}</div>`
+          : '';
+
+        const sourceHtml = review.sourceUrl
+          ? `<a href="${escapeHtml(review.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="link-external-source">
+               <span>${escapeHtml(review.sourcePlatform || '前往原始文章連結')} ↗</span>
+             </a>`
+          : `<span class="review-source-text">${escapeHtml(review.sourcePlatform || '歷史截圖紀錄（無單篇連結）')}</span>`;
+
+        return `
+          <div class="review-card-container">
+            <div class="review-meta-bar">
+              <span class="review-semester-tag">心得所屬學期：${escapeHtml(termText)}${serialText}</span>
+              <span class="review-count-tag">${escapeHtml(review.reviewCount || '歷史紀錄')}</span>
+            </div>
+            ${scoresHtml}
+            <div class="review-detail-grid">
+              ${detailItems.join('')}
+            </div>
+            ${noteHtml}
+            <div class="review-source-action">
+              <span class="review-source-label">來源出處：</span>
+              ${sourceHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
     } else {
-      // 無匹配之修課心得
-      reviewCardContent.style.display = 'none';
+      reviewListContainer.innerHTML = '';
+      reviewListContainer.style.display = 'none';
       reviewEmptyNotice.style.display = 'flex';
-      reviewCredibilityBadge.textContent = '目前尚無已查證心得';
+      reviewCredibilityBadge.textContent = '目前尚無對應心得';
     }
+  }
+
+  /**
+   * 渲染同教師其他已收錄開課紀錄（來自 faculty.js，不跨課套用評價）
+   */
+  function renderFacultySection(course) {
+    if (!facultyOtherSection || !facultyOtherContent || typeof getOtherOfferingsForCourse !== 'function') {
+      return;
+    }
+
+    const groups = getOtherOfferingsForCourse(course);
+    if (!groups || groups.length === 0) {
+      facultyOtherContent.innerHTML = '';
+      facultyOtherSection.style.display = 'none';
+      return;
+    }
+
+    facultyOtherContent.innerHTML = groups.map((g) => {
+      const noteHtml = g.dataNote
+        ? `<div class="faculty-note-text">${escapeHtml(g.dataNote)}</div>`
+        : '';
+
+      const listHtml = g.offerings.length > 0
+        ? `<ul class="faculty-offering-list">${g.offerings.map((o) => `
+            <li class="faculty-offering-item">
+              <span class="tag-badge term">${escapeHtml(o.term)}</span>
+              <strong>${escapeHtml(o.courseName)}</strong>
+              <span class="faculty-offering-meta">${escapeHtml(o.courseCode)}｜${escapeHtml(o.department)}｜${escapeHtml(o.credits)} 學分｜${escapeHtml(o.language || '未公開')}｜${escapeHtml(o.schedule || '尚未確認')}</span>
+            </li>
+          `).join('')}</ul>`
+        : '<p class="faculty-offering-meta">目前無其他已收錄開課紀錄。</p>';
+
+      return `
+        <div class="faculty-group">
+          <div class="faculty-group-title">${escapeHtml(g.instructor)}</div>
+          ${noteHtml}
+          ${listHtml}
+        </div>
+      `;
+    }).join('');
+
+    facultyOtherSection.style.display = 'block';
   }
 
   /**
@@ -521,6 +727,9 @@
   function clearAllFilters() {
     searchInput.value = '';
     toggleSearchClearBtn();
+    if (semesterSelect) {
+      semesterSelect.value = 'all';
+    }
     departmentSelect.value = 'all';
     typeSelect.value = 'all';
     creditsSelect.value = 'all';
@@ -642,21 +851,36 @@
       }
 
       // 整合進現有課程清單，並標註為官方已核實資料
-      const newCourses = parsedCourses.map((c, index) => ({
-        id: c.id || `IMPORT-${Date.now()}-${index}`,
-        name: String(c.name).trim(),
-        department: String(c.department).trim(),
-        instructor: String(c.instructor).trim(),
-        credits: (!isNaN(Number(c.credits)) && Number(c.credits) > 0) ? Number(c.credits) : '尚未確認',
-        type: c.type ? String(c.type).trim() : '尚未確認',
-        schedule: c.schedule ? String(c.schedule).trim() : '尚未確認',
-        description: c.description ? String(c.description).trim() : '國立臺北大學正式課程',
-        semester: c.semester ? String(c.semester).trim() : '115學年度第1學期',
-        source: c.source ? String(c.source).trim() : '國立臺北大學課程查詢系統 (https://sea.cc.ntpu.edu.tw/pls/dev_stud/course_query_all.CHI_MAIN)',
-        isDemo: false, // 絕不使用示範標籤
-        verificationStatus: '官方資料',
-        teacherReview: c.teacherReview || null
-      }));
+      const newCourses = parsedCourses.map((c, index) => {
+        const rawCode = c.courseCode || c.id || `IMPORT-${Date.now()}-${index}`;
+        const termValue = c.term ? String(c.term).trim() : null;
+        return {
+          id: c.id ? String(c.id).trim() : (termValue ? `${termValue}-${rawCode}` : rawCode),
+          courseCode: String(rawCode).trim(),
+          name: String(c.name).trim(),
+          department: String(c.department).trim(),
+          instructor: String(c.instructor).trim(),
+          credits: (!isNaN(Number(c.credits)) && Number(c.credits) > 0) ? Number(c.credits) : null,
+          type: c.type ? String(c.type).trim() : null,
+          schedule: c.schedule ? String(c.schedule).trim() : '尚未確認',
+          description: c.description ? String(c.description).trim() : null,
+          semester: c.semester ? String(c.semester).trim() : '尚未確認',
+          term: termValue,
+          source: c.source ? String(c.source).trim() : '國立臺北大學課程查詢系統',
+          isDemo: false,
+          verificationStatus: '官方資料',
+          gradingMethod: c.gradingMethod ? String(c.gradingMethod).trim() : '未公開',
+          syllabusUrl: c.syllabusUrl || null,
+          teacherUrl: c.teacherUrl || null,
+          language: c.language || null,
+          capacity: c.capacity || null,
+          enrolled: c.enrolled || null,
+          targetStudents: c.targetStudents || null,
+          requirement: c.requirement || null,
+          dataNote: c.dataNote || null,
+          teacherReview: c.teacherReview || null
+        };
+      });
 
       // 更新資料
       const newIds = new Set(newCourses.map((c) => c.id));
@@ -718,8 +942,8 @@
    * 簡易 HTML 特殊符號轉義，預防 XSS
    */
   function escapeHtml(str) {
-    if (typeof str !== 'string') return str;
-    return str
+    if (str === null || str === undefined) return '';
+    return String(str)
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
